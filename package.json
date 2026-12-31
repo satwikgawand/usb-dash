@@ -1,0 +1,15 @@
+{
+  "name": "usb-dash-page",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/build.mjs && node --test 'test/*.test.mjs'",
+    "preview": "node tools/build.mjs && node tools/preview.mjs",
+    "ipad": "node tools/build.mjs && node tools/push.mjs"
+  },
+  "devDependencies": {
+    "acorn": "^8.19.2"
+  }
+}

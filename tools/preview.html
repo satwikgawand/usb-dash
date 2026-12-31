@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>USB dash preview</title>
+<style>
+body { margin: 0; padding: 16px; background: #111; color: #ddd; font: 14px monospace; }
+form { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 12px; }
+select { font: inherit; padding: 6px; background: #222; color: #ddd; border: 1px solid #555; }
+iframe { display: block; border: 0; width: 1024px; height: 768px; }
+#log { margin-top: 12px; color: #9a9; min-height: 1.4em; }
+</style></head><body>
+<form><label>Scene <select id="scene"></select></label><label>Theme <select id="theme"></select></label>
+<label>Dock <select id="dock"><option>left</option><option>right</option></select></label></form>
+<iframe id="f" src="/dash" title="USB dash"></iframe><div id="log">Last tap: none</div>
+<script type="module">
+import { createFake, SCENARIOS, THEMES } from '/fake.mjs';
+const q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
+for (const [k, v] of Object.entries(SCENARIOS)) $('scene').add(new Option(v, k));
+for (const k of Object.keys(THEMES)) $('theme').add(new Option(k, k));
+$('scene').value = q.get('scene') || 'normal'; $('theme').value = q.get('theme') || 'hackerman'; $('dock').value = q.get('dock') || 'left';
+const blob = await (await fetch('/cover.jpg')).blob();
+const cover = await new Promise((r) => { const x = new FileReader(); x.onload = () => r(x.result); x.readAsDataURL(blob); });
+const w = $('f').contentWindow;
+if (!w.Dash) await new Promise((r) => { $('f').onload = r; });
+const fake = createFake((p) => w.Dash.update(p), cover);
+const log = w.console.log.bind(w.console);
+w.console.log = (t) => { log(t); if (String(t).startsWith('DASH:')) { const m = JSON.parse(t.slice(5)); $('log').textContent = 'Last tap: ' + m.id; fake.tap(m.id); } };
+fake.theme($('theme').value); fake.dock($('dock').value); fake.scenario($('scene').value);
+if (q.get('screen')) w.Dash.show(q.get('screen'));
+$('scene').onchange = () => fake.scenario($('scene').value);
+$('theme').onchange = () => fake.theme($('theme').value);
+$('dock').onchange = () => fake.dock($('dock').value);
+setInterval(() => fake.tick(), 1000);
+</script></body></html>

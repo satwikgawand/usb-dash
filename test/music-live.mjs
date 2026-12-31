@@ -1,0 +1,36 @@
+// Presses the real music buttons and times each result: node test/music-live.mjs
+// Needs the service and a playing song. Puts the volume and play state back at the end.
+import { execFileSync } from 'node:child_process';
+const sh = (c, ...a) => execFileSync(c, a, { encoding: 'utf8' }).trim();
+const SINK = '@DEFAULT_AUDIO_SINK@', volume = () => sh('wpctl', 'get-volume', SINK);
+const was = volume();
+const ws = new WebSocket('ws://127.0.0.1:47321/ws', { headers: { Origin: 'http://127.0.0.1:47321' } });
+let music, cover, n = 0, wake = () => {};
+ws.onmessage = (e) => { const m = JSON.parse(e.data); if ('music' in m) music = m.music; if ('cover' in m) cover = m.cover; wake(); };
+await new Promise((r) => { ws.onopen = r; });
+ws.send(JSON.stringify({ run: 't', seq: 0 }));
+const until = async (ok, ms) => { const t = performance.now(); while (!ok()) { if (performance.now() - t > ms) return null; await new Promise((r) => { wake = r; setTimeout(r, 100); }); } return Math.round(performance.now() - t); };
+const tap = (id) => ws.send('DASH:' + JSON.stringify({ id, n: ++n, s: 't' }));
+const line = () => `${music.title} | ${music.artist} | ${music.playing ? 'playing' : 'paused'} | step ${music.pos}/20 | vol ${music.vol}`;
+let failed = 0;
+const step = async (name, act, ok, ms = 8000) => { act(); const t = await until(ok, ms); if (t === null) failed++; console.log(`${t === null ? 'FAIL' : 'ok  '} ${name}: ${t ?? '-'} ms -> ${music ? line() : 'nothing'}`); };
+await until(() => music, 3000);
+console.log('start:', line());
+if (!music.playing) await step('play first', () => tap('music.toggle'), () => music.playing);
+await step('pause', () => tap('music.toggle'), () => !music.playing);
+await step('play', () => tap('music.toggle'), () => music.playing);
+let title = music.title, art = cover;
+await step('next', () => tap('music.next'), () => music.title !== title);
+await step('new cover', () => {}, () => cover && cover !== art);
+title = music.title;
+await new Promise((r) => setTimeout(r, 1500));
+await step('previous', () => tap('music.prev'), () => music.title !== title);
+sh('wpctl', 'set-volume', SINK, '0.10'); sh('wpctl', 'set-mute', SINK, '0');
+await step('volume changed outside the dash', () => {}, () => music.vol === 10);
+await step('volume up', () => tap('music.vol.up'), () => music.vol === 15 && /0\.15/.test(volume()));
+await step('volume down', () => tap('music.vol.down'), () => music.vol === 10 && /0\.10/.test(volume()));
+await step('mute from outside', () => sh('wpctl', 'set-mute', SINK, '1'), () => music.vol === 'Off');
+await step('volume up ends mute', () => tap('music.vol.up'), () => music.vol === 15);
+sh('wpctl', 'set-volume', SINK, was.split(' ')[1]); sh('wpctl', 'set-mute', SINK, was.includes('MUTED') ? '1' : '0');
+console.log('volume put back:', volume(), '| cover', cover ? `${Math.round(cover.length / 1024)} KB` : 'none');
+process.exit(failed ? 1 : 0);

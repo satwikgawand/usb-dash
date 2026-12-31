@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dash</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style id="css">/*CSS*/</style>
+</head>
+<body>
+<div id="dash">
+  <div id="dock">
+    <div id="clock">--:--</div>
+    <button data-nav="home"><svg width="36" height="36" viewBox="0 0 24 24" class="line"><path d="M3 3h8v11H3zM15 3h6v6h-6zM15 13h6v8h-6zM3 18h8v3H3z"/></svg>Home</button>
+    <button data-nav="music"><svg width="36" height="36" viewBox="0 0 24 24" class="line"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0M20 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0"/></svg>Music</button>
+    <button data-nav="apps"><svg width="36" height="36" viewBox="0 0 24 24" class="line"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Macros</button>
+    <button data-nav="timer"><svg width="36" height="36" viewBox="0 0 24 24" class="line"><path d="M12 5a8 8 0 1 0 0 16a8 8 0 0 0 0-16M12 9v4l3 2M9 2h6"/></svg>Timer</button>
+    <button data-nav="term"><svg width="36" height="36" viewBox="0 0 24 24" class="line"><path d="M3 4h18v16H3zM7 9l3 3l-3 3M13 15h4"/></svg>Term</button>
+    <div id="bat">Laptop<b id="batPct">--</b></div>
+  </div>
+
+  <div id="home" class="scr">
+    <div class="left">
+      <section id="agentsBox" class="box main">
+        <h2>Agents</h2><span class="note"></span>
+        <div id="agents"></div>
+      </section>
+      <section id="ws" class="box pair"><h2>Workspaces</h2><div class="row" id="spaces"></div></section>
+      <section class="box pair"><h2>Quick keys</h2><div class="row" id="quick"></div></section>
+    </div>
+    <div class="side">
+      <section id="songBox" class="box">
+        <h2 class="player">Music</h2>
+        <div class="cover has"></div>
+        <div class="has"><div class="t1 cut title"></div><div class="cut artist"></div></div>
+        <div class="row bars song has"></div>
+        <div class="row ctl has"></div>
+        <div class="row vol has"><button data-id="music.vol.down">-</button><div>Volume <b class="volNum"></b></div><button data-id="music.vol.up">+</button></div>
+        <button class="open no" data-id="music.open">Open YouTube Music<br>on the laptop</button>
+      </section>
+      <section id="focusBox" class="box">
+        <h2>Focus</h2>
+        <div class="big count"></div>
+        <div class="row bars time"></div>
+        <div class="row focusCtl"></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="music" class="scr hide">
+    <section class="box main has">
+      <h2>Now playing</h2>
+      <div class="cover"></div>
+      <div><div class="t1 cut title"></div><div class="t2 cut artist"></div></div>
+      <div class="row bars song"></div>
+      <div class="row ctl"></div>
+    </section>
+    <div class="side has">
+      <section class="box volBox"><h2>Volume</h2>
+        <button data-id="music.vol.up">+</button><div class="big volNum"></div><button data-id="music.vol.down">-</button>
+      </section>
+      <button class="open" data-id="music.open">Open YouTube Music<br>on the laptop</button>
+    </div>
+    <section class="box main none no"><h2>Music</h2><button class="open" data-id="music.open">Open YouTube Music<br>on the laptop</button></section>
+  </div>
+
+  <div id="apps" class="scr hide"><section class="box main"><h2>Macros</h2><span class="note"></span><div class="row" id="macroPages"></div><div id="macros"></div></section></div>
+
+  <div id="timer" class="scr hide">
+    <section class="box main"><h2>Focus</h2>
+      <div class="big count"></div><div class="row bars time"></div><div class="row ctl focusCtl"></div>
+    </section>
+  </div>
+
+  <div id="view" class="scr hide">
+    <section class="box main"><h2 id="viewTitle"></h2><span class="note"></span>
+      <div class="row" id="tabs"></div>
+      <div id="viewText" class="mono"></div>
+      <div class="row" id="viewCtl"></div>
+    </section>
+  </div>
+
+  <div id="idle" class="over hide" data-id="idle.wake"><div class="big" id="idleClock"></div><div id="idleDate"></div></div>
+  <div id="ask" class="over hide">
+    <div class="askHead"><b class="t1" id="askWho"></b><div id="askWhere" class="cut"></div></div>
+    <div id="askText" class="mono"></div>
+    <div id="askNote"></div>
+    <div class="row" id="askCtl"></div>
+  </div>
+  <div id="off" class="over"><div class="t1" id="offTitle">Waiting for the laptop</div><div>Check the USB cable. The dash comes back by itself.</div></div>
+</div>
+<script>/*JS*/</script>
+</body>
+</html>

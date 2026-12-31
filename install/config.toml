@@ -1,0 +1,118 @@
+# USB dash. Changes work right after you save, except the port.
+
+dock = "left"        # or "right"
+port = 47321         # preview on this laptop. Needs: systemctl --user restart usb-dash
+
+idle_minutes = 5     # without laptop input or iPad taps, then the big clock. 0 = never
+# photos = "~/Pictures/dash"   # show the photos in this folder behind the clock
+
+approve = true       # Allow and Deny buttons on the iPad when Claude Code asks for permission
+
+# Up to 24 buttons, 8 on each page. The first four are also the quick keys on Home.
+# icon: terminal, browser, screenshot, mic, files, lock, theme, menu, night, quiet,
+#       awake, record, color, text, clipboard, image or app
+# The iPad only sends the id. The command stays on this laptop.
+# on: optional. A command that succeeds while the thing is on. Then the button lights up.
+
+[[macro]]
+id = "terminal"
+label = "Terminal"
+icon = "terminal"
+command = "omarchy-launch-terminal"
+
+[[macro]]
+id = "browser"
+label = "Browser"
+icon = "browser"
+command = "omarchy-launch-browser"
+
+[[macro]]
+id = "screenshot"
+label = "Screenshot"
+icon = "screenshot"
+command = "omarchy-capture-screenshot"
+
+[[macro]]
+id = "mic"
+label = "Mute mic"
+icon = "mic"
+command = "omarchy-audio-input-mute"
+on = "wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED"
+
+[[macro]]
+id = "files"
+label = "Files"
+icon = "files"
+command = "omarchy-launch-files"
+
+[[macro]]
+id = "lock"
+label = "Lock"
+icon = "lock"
+command = "omarchy-system-lock"
+
+[[macro]]
+id = "theme"
+label = "Theme"
+icon = "theme"
+command = "omarchy-menu toggle theme"
+
+[[macro]]
+id = "menu"
+label = "Omarchy menu"
+icon = "menu"
+command = "omarchy-menu toggle root"
+
+# Second page
+
+[[macro]]
+id = "night"
+label = "Night light"
+icon = "night"
+command = "omarchy-toggle-nightlight"
+on = """omarchy-toggle-nightlight --status | grep -q '"enabled":true'"""
+
+[[macro]]
+id = "quiet"
+label = "Do not disturb"
+icon = "quiet"
+command = "omarchy-toggle-notification-silencing"
+on = "test $(omarchy-shell notifications isDnd) = on"
+
+[[macro]]
+id = "awake"
+label = "Stay awake"
+icon = "awake"
+command = "omarchy-toggle-idle"
+on = """omarchy-toggle-idle --status | grep -q '"enabled":true'"""
+
+[[macro]]
+id = "record"
+label = "Record screen"
+icon = "record"
+command = "omarchy-capture-screenrecording --stop-recording || omarchy-menu toggle trigger.capture.screenrecord"
+on = "omarchy-capture-screenrecording --status"
+
+[[macro]]
+id = "color"
+label = "Pick color"
+icon = "color"
+command = "pkill hyprpicker || hyprpicker -a"
+
+[[macro]]
+id = "text"
+label = "Copy text"
+icon = "text"
+command = "omarchy-capture-text"
+
+[[macro]]
+id = "clipboard"
+label = "Clipboard"
+icon = "clipboard"
+command = "omarchy-shell shell toggle omarchy.clipboard"
+
+[[macro]]
+id = "wallpaper"
+label = "Wallpaper"
+icon = "image"
+command = "omarchy-menu toggle background"

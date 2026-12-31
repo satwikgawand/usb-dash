@@ -1,0 +1,13 @@
+[Unit]
+Description=USB dash
+After=graphical-session.target
+PartOf=graphical-session.target
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=%h/.local/lib/usb-dash/usb-dash
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

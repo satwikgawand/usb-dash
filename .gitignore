@@ -1,0 +1,7 @@
+node_modules/
+page/dist/
+test/shots/
+test/ipad-home.png
+vendor/
+*.log
+target/
