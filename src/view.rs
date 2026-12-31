@@ -8,7 +8,7 @@ const TAIL: u64 = 1 << 20;
 const MAX_TEXT: usize = 6000;
 
 #[derive(Clone, PartialEq)]
-pub enum View { Off, Agent(String), Term }
+pub enum View { Off, Agent(String), Term, /** For stats.rs. */ System }
 
 /// The end of a text, without control characters and empty lines at the end.
 fn tail(text: &str) -> String {
@@ -110,9 +110,10 @@ pub async fn watch(hub: Hub, agents: Agents, mut wanted: watch::Receiver<View>) 
     loop {
         let view = wanted.borrow_and_update().clone();
         // Nobody reads this behind the idle clock.
-        if view == View::Off || hub.get("idle") != Some(Value::Bool(true)) {
+        let text = matches!(view, View::Agent(_) | View::Term);
+        if !text || hub.get("idle") != Some(Value::Bool(true)) {
             let mut now = match &view {
-                View::Off => Value::Null,
+                View::Off | View::System => Value::Null,
                 View::Agent(id) => agent(&agents, id).await,
                 View::Term => term().await,
             };
@@ -122,7 +123,7 @@ pub async fn watch(hub: Hub, agents: Agents, mut wanted: watch::Receiver<View>) 
             hub.set("view", now);
         }
         tokio::select! {
-            _ = sleep(Duration::from_secs(1)), if view != View::Off => {}
+            _ = sleep(Duration::from_secs(1)), if text => {}
             r = wanted.changed() => if r.is_err() { return },
         }
     }

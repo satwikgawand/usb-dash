@@ -6,6 +6,8 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "test": "node tools/build.mjs && node --test 'test/*.test.mjs'",
+    "test:device": "cargo build --quiet --target-dir target/dev && node --test test/device/device.test.mjs",
+    "test:all": "npm test && cargo test --target-dir target/dev && npm run test:device",
     "preview": "node tools/build.mjs && node tools/preview.mjs",
     "ipad": "node tools/build.mjs && node tools/push.mjs"
   },

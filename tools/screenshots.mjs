@@ -53,6 +53,7 @@ await scene({ name: '05-macros', screen: 'apps', then: () => press('[data-macros
 await scene({ name: '06-macros-lights', screen: 'apps', more: { lit: ['mic', 'night', 'awake'] }, then: () => press('[data-macros="1"]') });
 await scene({ name: '07-timer', screen: 'timer', more: { focus: { left: 1122, total: 1500, state: 'run' } } });
 await scene({ name: '08-term', screen: 'term', then: () => update({ view: { kind: 'term', id: '', title: 'Term', text: term, tabs: [['@1', '1 website', true], ['@2', '2 notes', false], ['@3', '3 btop', false]].map(([id, label, on]) => ({ id, label, on })) } }) });
+await scene({ name: '12-system', screen: 'system', more: { stats: { cpu: { pct: 23, temp: 54 }, gpu: { pct: 12, mhz: 450 }, ram: { pct: 58, used: 9.2, total: 15.9 }, disk: { pct: 64, free: 168, total: 467 } } } });
 await scene({ name: '09-idle-clock', base: 'idle' });
 await scene({ name: '10-home-tokyo-night', theme: 'tokyo-night' });
 await scene({ name: '11-home-gruvbox', theme: 'gruvbox' });

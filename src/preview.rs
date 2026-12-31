@@ -1,8 +1,8 @@
 //! The web server, on 127.0.0.1 only: the live dash in a laptop browser, and status reports from agents.
-use crate::{PAGE, agents::{Agents, Question, Report}, hub::{Hub, TapFilter}};
+use crate::{PAGE, agents::{Agents, Question, Report}, device::{Port, Profile}, hub::Hub};
 use axum::{Router, body::Bytes, extract::{DefaultBodyLimit, Path, Request, State, ws::{Message, WebSocket, WebSocketUpgrade}}, http::{StatusCode, header}, middleware::{self, Next}, response::{IntoResponse, Response}, routing::{get, post}};
 use std::{sync::Arc, time::Duration};
-use tokio::{net::TcpListener, sync::{broadcast::error::RecvError, mpsc}};
+use tokio::{net::TcpListener, sync::mpsc};
 
 const BRIDGE: &str = r#"<script>(function () {
   var log = console.log.bind(console), ws;
@@ -61,9 +61,9 @@ async fn ask(State(app): State<App>, Path(secret): Path<String>, body: Bytes) ->
     Ok(match app.agents.ask(q).await { Some(true) => "allow", Some(false) => "deny", None => "" })
 }
 
-/// Only a finger on the iPad may answer for you. Any program on the laptop, an agent too,
-/// could send taps to the preview.
-fn allowed_here(id: &str) -> bool { crate::testing() || !id.starts_with("ask.") }
+/// Any program on the laptop, an agent too, could send taps to the preview. So no permission questions here.
+static PROFILE: Profile = Profile { name: "preview", approve: false };
+static TEST: Profile = Profile { name: "preview", approve: true };
 
 async fn socket(State(app): State<App>, up: WebSocketUpgrade) -> Response {
     up.max_message_size(4096).on_upgrade(move |ws| async move { let _ = serve(ws, app).await; })
@@ -72,22 +72,17 @@ async fn socket(State(app): State<App>, up: WebSocketUpgrade) -> Response {
 async fn serve(mut ws: WebSocket, app: App) -> Result<(), axum::Error> {
     let Some(Ok(Message::Text(hello))) = ws.recv().await else { return Ok(()) };
     let hello: serde_json::Value = serde_json::from_str(&hello).unwrap_or_default();
-    let mut filter = TapFilter { run: hello["run"].as_str().unwrap_or("").into(), seq: hello["seq"].as_u64().unwrap_or(0) };
-    let (mut full, mut rx) = app.hub.subscribe();
-    ws.send(Message::Text(serde_json::to_string(&full).unwrap().into())).await?;
+    let port = Port::new(app.hub, app.taps, if crate::testing() { &TEST } else { &PROFILE });
+    let mut session = port.open(hello["run"].as_str().unwrap_or(""), hello["seq"].as_u64().unwrap_or(0));
     let mut beat = tokio::time::interval(Duration::from_secs(2));
     loop {
         let text = tokio::select! {
             m = ws.recv() => match m {
-                Some(Ok(Message::Text(t))) => { if let Some(id) = filter.accept(&t).filter(|id| allowed_here(id)) { let _ = app.taps.send(id).await; } continue; }
+                Some(Ok(Message::Text(t))) => { session.tap(&t).await; continue; }
                 Some(Ok(_)) => continue,
                 _ => return Ok(()),
             },
-            p = rx.recv() => match p {
-                Ok(p) => serde_json::to_string(&*p).unwrap(),
-                Err(RecvError::Lagged(_)) => { (full, rx) = app.hub.subscribe(); serde_json::to_string(&full).unwrap() }
-                Err(RecvError::Closed) => return Ok(()),
-            },
+            p = session.update() => match p { Some(p) => serde_json::to_string(&p).unwrap(), None => return Ok(()) },
             _ = beat.tick() => { ws.send(Message::Ping(Bytes::new())).await?; "{}".into() }
         };
         ws.send(Message::Text(text.into())).await?;

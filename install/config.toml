@@ -40,6 +40,19 @@ command = "omarchy-audio-input-mute"
 on = "wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED"
 
 [[macro]]
+id = "claude"
+label = "Claude Desktop"
+icon = "chat"
+command = "omarchy-launch-or-focus com.anthropic.Claude claude-desktop"
+
+[[macro]]
+# A new Claude Code session in your home folder.
+id = "claude-code"
+label = "Claude Code"
+icon = "code"
+command = "cd ~ && omarchy-launch-tui --app-id=org.omarchy.claude claude"
+
+[[macro]]
 id = "files"
 label = "Files"
 icon = "files"

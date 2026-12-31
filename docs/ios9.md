@@ -12,7 +12,7 @@ What we measured and learned on an iPad mini 1. `tools/cable-test.mjs` made the 
 | Recovery | by itself, about 2 s after the laptop detected the iPad |
 
 An earlier run failed to recover: `usbmuxd` exits on unplug and the proxy never
-reconnects to it. The service (`src/link.rs`) and `tools/proxy-watch.sh` start a new proxy each time.
+reconnects to it. The service (`src/device/`) and `tools/proxy-watch.sh` start a new proxy each time.
 
 ## Good to know
 

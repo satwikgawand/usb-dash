@@ -98,7 +98,7 @@ mod tests {
     #[test]
     fn defaults_and_changes() {
         let c = parse("").unwrap();
-        assert_eq!((c.dock.as_str(), c.port, c.idle_minutes, c.macros.len(), c.photos), ("left", 47321, 5, 16, None));
+        assert_eq!((c.dock.as_str(), c.port, c.idle_minutes, c.macros.len(), c.photos), ("left", 47321, 5, 18, None));
         let c = parse("dock = 'right'\nphotos = '~/a b'\nmacro = []").unwrap();
         assert_eq!((c.dock.as_str(), c.macros.len()), ("right", 0));
         assert!(c.photos.unwrap().ends_with("a b"));

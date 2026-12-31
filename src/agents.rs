@@ -192,7 +192,7 @@ impl Agents {
     pub async fn ask(&self, q: Question) -> Option<bool> {
         let (session, key) = (q.report.id.clone(), q.report.key.clone()?);
         self.report(q.report);
-        if !self.config.borrow().approve || !self.hub.ipad.load(Relaxed) || actions::locked().await { return None; }
+        if !self.config.borrow().approve || self.hub.approvers.load(Relaxed) == 0 || actions::locked().await { return None; }
         let id = crate::new_secret().ok()?;
         let name = self.find(&session)?.name;
         let shown = json!({"id": id, "agent": session, "name": name, "what": q.what, "folder": q.folder, "text": q.text, "whole": q.whole});
@@ -213,7 +213,7 @@ impl Agents {
             sent = o.answer.send(yes).is_ok();
             if let Some(a) = s.list.iter_mut().find(|a| sent && a.id == o.session) {
                 a.needs.retain(|n| n.key != o.key);
-                (a.state, a.doing, a.changed) = (State::Working, if yes { "Allowed on the iPad" } else { "Denied on the iPad" }.into(), now);
+                (a.state, a.doing, a.changed) = (State::Working, if yes { "Allowed on the dash" } else { "Denied on the dash" }.into(), now);
             }
         });
         sent
@@ -302,7 +302,7 @@ mod tests {
         let a = Agents::new(hub.clone(), &dir, watch::channel(crate::config::parse("").unwrap()).1);
         // Not connected: no waiting at all.
         assert_eq!(a.ask(question("s", "k0", true)).await, None);
-        hub.ipad.store(true, Relaxed);
+        hub.approvers.store(1, Relaxed);
         let open = |q| { let a = a.clone(); tokio::spawn(async move { a.ask(q).await }) };
         let shown = || async { for _ in 0..200 { if let Some(i) = hub.get("ask").and_then(|v| v["id"].as_str().map(String::from)) { return i; } tokio::time::sleep(Duration::from_millis(10)).await; } panic!("not shown") };
 

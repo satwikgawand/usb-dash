@@ -80,7 +80,7 @@ test('macros have pages, and the quick keys stay the first four', async () => {
   taps.length = 0;
   await tapAt('[data-macros="1"]');
   await tapAt('#macros button:last-child');
-  assert.deepEqual(taps.map((t) => t.id), ['macro:image']);
+  assert.deepEqual(taps.map((t) => t.id), ['macro:text']);
   assert.equal(await ev('document.querySelectorAll("#quick button").length'), 4);
   await ev('Dash.update({macros:[{id:"a",label:"A",icon:"app"}]})');
   assert.equal(await ev('document.querySelectorAll("#macros button").length + document.querySelectorAll("#macroPages button").length'), 1);
@@ -97,9 +97,20 @@ test('buttons light up while the thing is on', async () => {
 
 test('no label of the default macros is cut, also when it is on', async () => {
   await load('normal');
-  await ev('Dash.show("apps"); Dash.update({lit: ["terminal","browser","screenshot","mic","files","lock","theme","menu","night","quiet","awake","record","color","text","clipboard","image"]})');
-  for (const page of [0, 1]) {
+  await ev('Dash.show("apps"); Dash.update({lit: ["terminal","browser","screenshot","mic","claude","claude-code","files","lock","theme","menu","night","quiet","awake","record","color","text","clipboard","image"]})');
+  for (const page of [0, 1, 2]) {
     await tapAt(`[data-macros="${page}"]`);
     assert.equal(await ev('[].filter.call(document.querySelectorAll("#macros .cut"), function (e) { return e.scrollWidth > e.clientWidth; }).map(function (e) { return e.textContent; }).join()'), '');
   }
+});
+
+test('the System screen asks for its numbers, shows them, and copes without a GPU', async () => {
+  await load('normal');
+  taps.length = 0;
+  await tapAt('[data-nav="system"]');
+  assert.deepEqual(taps.map((t) => t.id), ['nav.system']);
+  const see = (id) => ev(`(function () { var e = document.getElementById("${id}"); return [e.querySelector(".big").textContent, e.querySelector(".more").textContent, e.querySelectorAll(".on").length, e.classList.contains("high")].join("|"); })()`);
+  assert.equal(await see('cpu'), '--|Measuring|0|false');
+  await ev('Dash.update({stats: {cpu: {pct: 7, temp: null}, gpu: null, ram: {pct: 95, used: 7, total: 7.3}, disk: {pct: 0, free: 9, total: 9}}})');
+  assert.deepEqual([await see('cpu'), await see('gpu'), await see('ram'), await see('disk')], ['7%||1|false', '--|No numbers for this one|0|false', '95%|7 of 7.3 GB used|19|true', '0%|9 of 9 GB free|0|false']);
 });

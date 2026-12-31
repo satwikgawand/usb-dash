@@ -30,12 +30,14 @@
     text: 'M5 7V4h14v3M12 4v16M9 20h6',
     clipboard: 'M8 5H5v16h14V5h-3M8 3h8v4H8zM9 12h6M9 16h6',
     image: 'M3 4h18v16H3zM3 17l6-6l5 5l3-3l4 4M15 8h1',
+    chat: 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5',
+    code: 'M8 7l-5 5l5 5M16 7l5 5l-5 5M13.5 5l-3 14',
     app: 'M4 4h16v16H4z'
   };
   var STATES = { needs: 'Needs you', working: 'Working', done: 'Done', ready: 'Ready' };
 
   var SEE = 'M5 6h14M5 12h14M5 18h9';
-  var S = { ask: null, view: null, agents: [], music: null, macros: [], lit: [], ws: { active: 0, list: [] }, focus: { left: 1500, total: 1500, state: 'off' }, idle: false };
+  var S = { ask: null, view: null, agents: [], music: null, macros: [], lit: [], ws: { active: 0, list: [] }, focus: { left: 1500, total: 1500, state: 'off' }, stats: null, idle: false };
   var dirty = {}, seq = 0, last = 0, online = false, page = 0, awake = false, noteTimer = 0;
   var COLORS = { bg: '#0B0C16', sel: '#1f253a', line: '#2d3450', mute: '#8a8fb5', fg: '#b5c5db', hi: '#ddf7ff', accent: '#82FB9C', work: '#829dd4', ok: '#4fe88f', warn: '#e0af68', alt: '#7cf8f7' };
   var CSS = document.getElementById('css').textContent;
@@ -75,7 +77,7 @@
   function show(name) {
     var id = name === 'agent' || name === 'term' ? 'view' : name;
     screen = name;
-    if (name === 'term') { viewId = 'nav.term'; }
+    if (name === 'term' || name === 'system') { viewId = 'nav.' + name; }
     stick = true;
     if (id === 'view') { S.view = null; draw.view(null); }
     each('.scr', function (el) { flag(el, 'hide', el.id !== id); });
@@ -219,6 +221,20 @@
       }
       each('.focusCtl', function (el) { html(el, b); });
     },
+    /* Measured only while this screen is open. */
+    stats: function (s) {
+      function one(id, v, more) {
+        var ok = !!v && typeof v.pct === 'number';
+        text($(id).querySelector('.big'), ok ? v.pct + '%' : '--');
+        text($(id).querySelector('.more'), ok ? more(v) : s ? 'No numbers for this one' : 'Measuring');
+        flag($(id), 'high', ok && v.pct >= 90);
+        bars('#' + id + ' .bars', 20, ok ? Math.round(v.pct / 5) : 0);
+      }
+      one('cpu', s && s.cpu, function (v) { return typeof v.temp === 'number' ? v.temp + ' \u00b0C' : ''; });
+      one('gpu', s && s.gpu, function (v) { return typeof v.mhz === 'number' ? v.mhz + ' MHz' : ''; });
+      one('ram', s && s.ram, function (v) { return v.used + ' of ' + v.total + ' GB used'; });
+      one('disk', s && s.disk, function (v) { return v.free + ' of ' + v.total + ' GB free'; });
+    },
     idle: function (on) { if (!on) { awake = false; } showIdle(); }
   };
 
@@ -299,14 +315,20 @@
   document.addEventListener('click', function (e) { var el = target(e.target); if (el) { fire(el); } }, false); /* mouse, for the preview */
 
   function fit() {
-    var k = Math.min(1, window.innerWidth / 1024, window.innerHeight / 768);
-    $('dash').style.webkitTransform = $('dash').style.transform = k < 1 ? 'scale(' + k + ')' : '';
+    /* The page is at least 1024 x 768 of its own pixels, and zoomed to fill the screen. */
+    var w = window.innerWidth, h = window.innerHeight, k = Math.min(w / 1024, h / 768), d = $('dash');
+    if (!(k > 0)) { return; }
+    d.style.width = Math.floor(w / k + 0.01) + 'px';
+    d.style.height = Math.floor(h / k + 0.01) + 'px';
+    flag(d, 'tall', h / k > 950);
+    d.style.webkitTransform = d.style.transform = k === 1 ? '' : 'scale(' + k + ')';
   }
-  window.addEventListener('resize', fit, false);
+  window.addEventListener('resize', function () { fit(); draw.ask(S.ask); draw.view(S.view); }, false);
   setInterval(function () {
-    /* The laptop forgets the open text screen when the service restarts. */
+    /* The laptop forgets the open screen when the service restarts. */
     var reading = screen === 'agent' || screen === 'term';
-    if (online && reading && viewId && (!S.view || S.view.kind !== screen) && ++asked % 3 === 0) { send(viewId); }
+    var missing = reading ? !S.view || S.view.kind !== screen : screen === 'system' && !S.stats;
+    if (online && viewId && missing && ++asked % 3 === 0) { send(viewId); }
     if (askSince) { askNote(); }
     if (online && Date.now() - last > OFFLINE_MS) {
       online = false;

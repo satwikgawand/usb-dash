@@ -8,6 +8,7 @@ Turns an old iPad into a small control screen for your Linux laptop, like the sc
 - **Allow or Deny:** answer Claude Code permission questions on the iPad.
 - **Music:** cover, play, skip and volume. Made for YouTube Music, works with other players.
 - **Macros:** up to 24 buttons that run your own commands, with lights for things that are on.
+- **System:** CPU, GPU, memory and disk.
 - **Also:** focus timer, workspaces, a read-only view of tmux, an idle clock, and the colors of your Omarchy theme.
 
 | Allow or Deny | Macros |
@@ -17,9 +18,18 @@ Turns an old iPad into a small control screen for your Linux laptop, like the sc
 The pictures are from a real iPad with sample data.
 
 ## What it runs on
-Tested on **one setup only**: an iPad mini 1 with iOS 9.3.5, and a laptop with [Omarchy](https://omarchy.org) 4.6 (Arch Linux, Hyprland).
-- **Other iPads:** the page is made for 1024 x 768. Other iPads with iOS 9 may work, but nobody has tried. iOS 12.2 and later changed the USB connection, so expect problems there.
-- **Other Linux desktops:** workspaces, opening windows, the lock check and theme colors need Hyprland or Omarchy. Without them, macros and agent taps do nothing, because the dash treats an unknown lock state as locked.
+
+| Device | Status |
+|---|---|
+| iPad mini 1, iOS 9.3.5 | **Works.** Tested on the real thing. |
+| Other iPads with iOS 9 to 12.1 | Untested. May work as it is. |
+| iPads and iPhones with iOS 12.2 or later | Does not work yet. Apple changed the USB connection. |
+| Android tablets | No adapter yet. Looks possible. |
+| Phones | No layout yet. |
+
+Each kind of device has its own small adapter, and the rest of the code is shared. **Want to add yours?** Point your coding agent at [AGENTS.md](AGENTS.md): it has the steps, the safety rules, and tests that need no hardware.
+
+The laptop side is tested on [Omarchy](https://omarchy.org) 4.6 (Arch Linux, Hyprland). On other Linux desktops, workspaces, opening windows, the lock check and theme colors do not work. Macros and agent taps then do nothing, because the dash treats an unknown lock state as locked.
 
 ## How it works
 iOS 9 is too old for most apps, so the dash is one web page that you open from the Home Screen. A small Rust service on the laptop updates it through Safari's Web Inspector, over the cable. Taps come back the same way.
@@ -38,6 +48,7 @@ After that, plug in the cable and open the Dash icon. To update, run `git pull` 
 `~/.config/usb-dash/config.toml`. Changes work when you save the file. A mistake shows a notification and keeps the last good values.
 - Dock side, idle time, and a photo folder for the idle screen.
 - Up to 24 macro buttons, 8 on a page, each with an ID, label, icon and command. The iPad only sends the ID.
+- The two Claude buttons open Claude Desktop, and a new Claude Code session in your home folder. For another folder, change `cd ~` in the config.
 - A button with an `on` check lights up while that check succeeds. It follows changes made on the laptop within 5 seconds.
 
 While the laptop is locked, macros, workspaces and agent taps do nothing. Music and the focus timer still work.
@@ -47,18 +58,21 @@ While the laptop is locked, macros, workspaces and agent taps do nothing. Music 
 - Log: `journalctl --user -u usb-dash -f`
 - Picture of the iPad screen: `tools/shot.sh file.png`
 - Page with fake data for design work: `npm run preview`, then http://127.0.0.1:47322
-- Tests: `npm test` (needs Chromium) and `cargo test`
+- Tests: `npm run test:all` (needs Chromium)
 
 After the service restarts, the iPad can take about 10 seconds to come back. That wait is in iOS.
 
 ## Music
 The dash shows YouTube Music from any browser, or else the player that is playing. The volume buttons change the laptop volume, because browsers ignore volume changes from outside. Open YouTube Music uses the default browser. Covers show only if the player saves them as a file, as Firefox and Chromium do.
 
+## System
+The numbers update every 2 seconds, and only while the screen is open. From 90% they turn yellow. The GPU works with Intel (tested) and AMD (untested). For others it shows no number.
+
 ## Allow and Deny
 When Claude Code asks for permission, the iPad shows the full command for 20 seconds. The normal question in the terminal works at the same time, and the first answer counts. No tap means no decision.
 - Allow is for that one request only. It never adds a permission rule.
 - There is no Allow button if the text does not fit on the screen. Hidden characters are written out, like `\u{202e}`.
-- Only a tap on the iPad counts, not one in the preview. Nothing is shown while the laptop is locked.
+- Only the iPad gets the question, not the preview. Nothing is shown while the laptop is locked.
 - In auto mode Claude Code seldom asks, so you seldom see this.
 - Turn it off with `approve = false` in the config.
 
@@ -79,8 +93,9 @@ Any program can report a status. The address has a secret that changes when the 
 Run `install/uninstall.sh`. It also removes the Claude Code hooks.
 
 ## Code
-- `page/`: the iPad page. ES5 and flexbox only; the build stops on anything iOS 9 cannot run.
-- `src/hub.rs`: the current state. `link.rs` (iPad) and `preview.rs` (browser) both show it, so another display can be added the same way.
+- `page/`: the page on the device. ES5 and flexbox only; the build stops on most things iOS 9 cannot run.
+- `src/hub.rs`: the current state. `src/device/`: the screens that show it, one file per kind of device. `src/preview.rs`: the preview in a browser.
+- `src/stats.rs`: the numbers of the System screen.
 - `src/agents.rs`: agent sessions. `src/hook.rs` turns Claude Code events into reports.
 - `src/music.rs`: the player (MPRIS) and the volume.
 - `tools/screenshots.sh`: pictures of every screen with sample data, into `screenshots/`.

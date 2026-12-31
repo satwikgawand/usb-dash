@@ -9,7 +9,7 @@ const A = (id, name, state, doing) => ({ id, name, state, doing });
 const AGENTS = [A('a1', 'usb-dash', 'needs', 'Wants to run cargo test'), A('a2', 'website', 'working', 'Editing 3 files'), A('a3', 'notes', 'done', 'Finished 2 min ago'), A('a4', 'dotfiles', 'ready', 'No task yet')];
 const MANY = [...AGENTS, A('a5', 'a-project-with-a-very-long-folder-name', 'working', 'Reading files'), A('a6', 'api', 'done', 'Finished'), A('a7', 'blog', 'ready', 'No task yet'), A('a8', 'games', 'working', 'Running tests')];
 const SONGS = [['Night drive', 'Sample artist', 214], ['A very long song title that does not fit on one line', 'Another artist with a long name', 187], ['Morning', 'Third artist', 241]];
-const MACROS = [['terminal', 'Terminal'], ['browser', 'Browser'], ['screenshot', 'Screenshot'], ['mic', 'Mute mic'], ['files', 'Files'], ['lock', 'Lock'], ['theme', 'Theme'], ['menu', 'Omarchy menu'], ['night', 'Night light'], ['quiet', 'Do not disturb'], ['awake', 'Stay awake'], ['record', 'Record screen'], ['color', 'Pick color'], ['text', 'Copy text'], ['clipboard', 'Clipboard'], ['image', 'Wallpaper']].map(([id, label]) => ({ id, label, icon: id }));
+const MACROS = [['terminal', 'Terminal'], ['browser', 'Browser'], ['screenshot', 'Screenshot'], ['mic', 'Mute mic'], ['claude', 'Claude Desktop', 'chat'], ['claude-code', 'Claude Code', 'code'], ['files', 'Files'], ['lock', 'Lock'], ['theme', 'Theme'], ['menu', 'Omarchy menu'], ['night', 'Night light'], ['quiet', 'Do not disturb'], ['awake', 'Stay awake'], ['record', 'Record screen'], ['color', 'Pick color'], ['text', 'Copy text'], ['clipboard', 'Clipboard'], ['image', 'Wallpaper']].map(([id, label, icon = id]) => ({ id, label, icon }));
 
 export const SCENARIOS = {
   normal: 'Normal', noAgents: 'No agents', sixAgents: '6 agents', manyAgents: '8 agents', noMusic: 'Nothing playing', idle: 'Idle clock', idleNeeds: 'Idle, but an agent needs you', offline: 'Cable disconnected', ask: 'Permission request', askLong: 'Permission request, too long',
@@ -52,6 +52,7 @@ export function createFake(send, cover = '') {
       const [kind, arg] = id.split(':');
       if (id.startsWith('ask.')) { scene = ''; send({ ask: null, note: kind === 'ask.allow' ? 'Allowed' : 'Denied' }); }
       else if (kind === 'view') send({ view: { kind: 'agent', id: arg, title: agents.find((x) => x.id === arg)?.name, text: LONG, tabs: [] } });
+      else if (id === 'nav.system') send({ stats: { cpu: { pct: 23, temp: 54 }, gpu: { pct: 12, mhz: 450 }, ram: { pct: 58, used: 9.2, total: 15.9 }, disk: { pct: 91, free: 42, total: 467 } } });
       else if (id === 'nav.term') send({ view: { kind: 'term', id: '', title: 'Term', text: '$ ls\nCargo.toml  src  page\n$ ', tabs: [1, 2, 3, 4, 5, 6].map((n) => ({ id: `@${n}`, label: `${n} longname`.slice(0, 10), on: n === 2 })) } });
       else if (kind === 'agent') { const a = agents.find((x) => x.id === arg); if (a) send({ note: `Opening ${a.name}`.slice(0, 26) }); }
       else if (kind === 'macro') { const x = MACROS.find((y) => y.id === arg); if (x) send({ note: `Sent: ${x.label}` }); }

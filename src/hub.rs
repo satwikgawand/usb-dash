@@ -1,7 +1,6 @@
-//! The current state of the dash. Every display (iPad, preview) gets it from here.
-//! A display needs only two things: `Hub::subscribe` and a channel for tap IDs.
+//! The current state of the dash. Every screen gets it from here, through src/device/mod.rs.
 use serde_json::{Map, Value};
-use std::sync::{Arc, Mutex, atomic::AtomicBool};
+use std::sync::{Arc, Mutex, atomic::AtomicUsize};
 use tokio::sync::broadcast;
 
 pub type Fields = Map<String, Value>;
@@ -10,13 +9,13 @@ pub type Fields = Map<String, Value>;
 pub struct Hub {
     state: Arc<Mutex<Fields>>,
     tx: broadcast::Sender<Arc<Fields>>,
-    /// Is the dash on the iPad running?
-    pub ipad: Arc<AtomicBool>,
+    /// How many connected devices may answer permission questions.
+    pub approvers: Arc<AtomicUsize>,
 }
 
 impl Hub {
     pub fn new() -> Self {
-        Hub { state: Arc::default(), tx: broadcast::channel(64).0, ipad: Arc::default() }
+        Hub { state: Arc::default(), tx: broadcast::channel(64).0, approvers: Arc::default() }
     }
 
     /// Stores one field and sends it, but only if it changed.

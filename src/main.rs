@@ -1,15 +1,16 @@
 mod actions;
 mod agents;
 mod config;
+mod device;
 mod focus;
 mod hook;
 mod hub;
 mod idle;
 mod lights;
-mod link;
 mod music;
 mod preview;
 mod procs;
+mod stats;
 mod system;
 mod theme;
 mod view;
@@ -50,7 +51,7 @@ pub fn new_secret() -> std::io::Result<String> {
 #[derive(Clone)]
 struct Desk { hub: hub::Hub, agents: agents::Agents, music: mpsc::Sender<String>, focus: mpsc::Sender<String>, config: watch::Receiver<config::Config>, touch: idle::Touch, view: watch::Sender<view::View>, macro_ran: Arc<Notify> }
 
-/// The iPad only sends an ID. An ID nobody knows does nothing.
+/// A device only sends an ID. An ID nobody knows does nothing.
 async fn tap(id: String, desk: Desk) {
     desk.touch.now();
     let note = if id.starts_with("music.") {
@@ -60,7 +61,7 @@ async fn tap(id: String, desk: Desk) {
         let _ = desk.focus.try_send(id);
         return;
     } else if let Some(screen) = id.strip_prefix("nav.") {
-        desk.view.send_replace(if screen == "term" { view::View::Term } else { view::View::Off });
+        desk.view.send_replace(match screen { "term" => view::View::Term, "system" => view::View::System, _ => view::View::Off });
         return;
     } else if let Some(agent) = id.strip_prefix("view:") {
         desk.view.send_replace(view::View::Agent(agent.into()));
@@ -90,12 +91,19 @@ async fn tap(id: String, desk: Desk) {
     if !note.is_empty() { desk.hub.flash("note", json!(note.chars().take(26).collect::<String>())); }
 }
 
+/// An adapter may end, for example when its tools are missing. A crash in one restarts the service.
+async fn crashed(mut devices: tokio::task::JoinSet<()>) -> tokio::task::JoinError {
+    while let Some(end) = devices.join_next().await {
+        if let Err(e) = end { return e; }
+    }
+    std::future::pending().await
+}
+
 async fn serve(dir: &Path) -> Result<(), String> {
     let text = |e: std::io::Error| e.to_string();
     let hub = hub::Hub::new();
     let settings = config::start(hub.clone());
     let config = settings.borrow().clone();
-    let proxy = link::proxy_path().ok_or("ios_webkit_debug_proxy not found: run install/install.sh")?;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, config.port)).await
         .map_err(|e| format!("cannot use port {}: {e}. Is the dash already running?", config.port))?;
     eprintln!("preview: http://127.0.0.1:{}", config.port);
@@ -114,6 +122,7 @@ async fn serve(dir: &Path) -> Result<(), String> {
     tokio::spawn(focus::watch(hub.clone(), focus_taps, dir.join("focus.json")));
     tokio::spawn(workspaces::watch(hub.clone()));
     let (view, wanted) = watch::channel(view::View::Off);
+    tokio::spawn(stats::watch(hub.clone(), wanted.clone()));
     tokio::spawn(view::watch(hub.clone(), agents.clone(), wanted));
     let macro_ran = Arc::new(Notify::new());
     tokio::spawn(lights::watch(hub.clone(), settings.clone(), macro_ran.clone()));
@@ -121,15 +130,10 @@ async fn serve(dir: &Path) -> Result<(), String> {
     tokio::spawn(idle::watch(hub.clone(), settings.clone(), touch.clone()));
     let (h, t, a, s) = (hub.clone(), tx.clone(), agents.clone(), secret.clone());
     let web = tokio::spawn(async move { preview::serve_http(listener, h, t, a, &s).await });
-    let ipad = if testing() {
-        hub.ipad.store(true, std::sync::atomic::Ordering::Relaxed);
-        tokio::spawn(std::future::pending())
-    } else {
-        tokio::spawn(link::run(hub.clone(), tx, proxy))
-    };
+    let devices = device::start(&hub, &tx);
     agents::write_private(&dir.join("url"), format!("http://127.0.0.1:{}/status/{secret}\n", config.port).as_bytes()).map_err(text)?;
 
-    let _picture = signal(SignalKind::user_defined1()).map_err(text)?; // see link.rs; unhandled it would end the program
+    let _picture = signal(SignalKind::user_defined1()).map_err(text)?; // see device/inspector.rs; unhandled it would end the program
     let mut term = signal(SignalKind::terminate()).map_err(text)?;
     let desk = Desk { hub, agents, music, focus, config: settings, touch, view, macro_ran };
     let taps = async {
@@ -139,7 +143,7 @@ async fn serve(dir: &Path) -> Result<(), String> {
         _ = term.recv() => Ok(()),
         _ = tokio::signal::ctrl_c() => Ok(()),
         r = web => Err(format!("web server stopped: {r:?}")),
-        r = ipad => Err(format!("iPad link stopped: {r:?}")),
+        e = crashed(devices) => Err(format!("device adapter stopped: {e}")),
         _ = taps => Err("tap channel closed".to_string()),
     }
 }
